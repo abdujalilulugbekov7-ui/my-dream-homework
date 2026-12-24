@@ -1,8 +1,8 @@
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
+const express = require('express');
+const cors = require('cors');
 const connectDB = require('./config/db');
 const { seedDatabase, ensureDefaultStaffAccounts } = require('./utils/seedData');
 const { ensureStudentCodes } = require('./utils/codeGenerator');
@@ -18,9 +18,13 @@ const notificationRoutes = require('./routes/notificationRoutes');
 
 const app = express();
 
+const corsOrigin = process.env.CLIENT_URL
+  ? process.env.CLIENT_URL.split(',').map((s) => s.trim())
+  : true;
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: corsOrigin,
     credentials: true,
   })
 );
@@ -47,6 +51,17 @@ app.use('/api/teacher', teacherRoutes);
 app.use('/api/director', directorRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/notifications', notificationRoutes);
+
+const frontendDistDir = path.join(__dirname, '..', 'frontend', 'dist');
+if (fs.existsSync(frontendDistDir)) {
+  app.use(express.static(frontendDistDir));
+  app.get('*', (req, res, next) => {
+    if (req.path === '/api' || req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
+      return next();
+    }
+    return res.sendFile(path.join(frontendDistDir, 'index.html'));
+  });
+}
 
 app.use(notFound);
 app.use(errorHandler);

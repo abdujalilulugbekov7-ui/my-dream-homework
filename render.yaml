@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: my-dream-homework
+    runtime: node
+    plan: free
+    buildCommand: npm run render-build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false

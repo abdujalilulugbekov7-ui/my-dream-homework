@@ -285,6 +285,9 @@ const fetchFileFromUrl = async (rawUrl) => {
 };
 
 const runOcrOnImageBuffer = async (buffer) => {
+  if (!fs.existsSync(TESSDATA_DIR)) {
+    fs.mkdirSync(TESSDATA_DIR, { recursive: true });
+  }
   const worker = await Tesseract.createWorker('eng', 1, {
     cachePath: TESSDATA_DIR,
     logger: () => {},
