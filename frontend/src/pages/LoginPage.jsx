@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, LogIn, KeyRound, GraduationCap, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -11,8 +11,8 @@ const DEMO_ACCOUNTS = [
   {
     mode: 'student',
     role: 'O‘quvchi',
-    subtitle: 'Kod: p2u5',
-    code: 'p2u5',
+    subtitle: 'Kod: P2U5',
+    code: 'P2U5',
     color:
       'bg-indigo-50 dark:bg-indigo-500/15 border-indigo-200 dark:border-indigo-500/30 text-indigo-900 dark:text-indigo-200',
   },
@@ -43,7 +43,8 @@ export default function LoginPage() {
   const navigate = useNavigate();
 
   const [mode, setMode] = useState('student');
-  const [code, setCode] = useState('');
+  const [codeChars, setCodeChars] = useState(['', '', '', '']);
+  const codeInputRefs = useRef([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -58,23 +59,68 @@ export default function LoginPage() {
     }
   }, [user, navigate]);
 
-  const handleCodeChange = (e) => {
-    const cleaned = e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4);
-    setCode(cleaned);
+  const handleCodeBoxChange = (idx, rawValue) => {
+    const cleaned = rawValue.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!cleaned) {
+      setCodeChars((prev) => prev.map((c, i) => (i === idx ? '' : c)));
+      return;
+    }
+
+    if (cleaned.length > 1) {
+      const chars = cleaned.slice(0, 4).split('');
+      setCodeChars((prev) => {
+        const next = cleaned.length >= 4 ? ['', '', '', ''] : [...prev];
+        const start = cleaned.length >= 4 ? 0 : idx;
+        chars.forEach((ch, offset) => {
+          if (start + offset < 4) next[start + offset] = ch;
+        });
+        return next;
+      });
+      const focusIdx = Math.min(3, (cleaned.length >= 4 ? 0 : idx) + chars.length);
+      codeInputRefs.current[focusIdx]?.focus();
+      return;
+    }
+
+    setCodeChars((prev) => prev.map((c, i) => (i === idx ? cleaned : c)));
+    if (idx < 3) {
+      codeInputRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleCodeKeyDown = (idx, e) => {
+    if (e.key === 'Backspace' && !codeChars[idx] && idx > 0) {
+      e.preventDefault();
+      setCodeChars((prev) => prev.map((c, i) => (i === idx - 1 ? '' : c)));
+      codeInputRefs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && idx > 0) {
+      e.preventDefault();
+      codeInputRefs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && idx < 3) {
+      e.preventDefault();
+      codeInputRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleCodePaste = (idx, e) => {
+    const pasted = e.clipboardData.getData('text').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (!pasted) return;
+    e.preventDefault();
+    handleCodeBoxChange(pasted.length === 4 ? 0 : idx, pasted);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (mode === 'student' && code.length !== 4) {
+    const joinedCode = codeChars.join('');
+    if (mode === 'student' && joinedCode.length !== 4) {
       setErrorMsg('Kirish kodi 4 ta belgi (harf va raqam) bo‘lishi kerak');
       return;
     }
 
     setSubmitting(true);
     try {
-      const payload = mode === 'student' ? { code } : { email, password };
+      const payload = mode === 'student' ? { code: joinedCode.toLowerCase() } : { email, password };
       const loggedUser = await login(payload);
       showToast('Tizimga muvaffaqiyatli kirdingiz!');
       const target =
@@ -98,7 +144,8 @@ export default function LoginPage() {
     setErrorMsg('');
     if (acc.mode === 'student') {
       setMode('student');
-      setCode(acc.code);
+      const chars = acc.code.toUpperCase().slice(0, 4).split('');
+      setCodeChars([chars[0] || '', chars[1] || '', chars[2] || '', chars[3] || '']);
     } else {
       setMode('staff');
       setEmail(acc.email);
@@ -179,21 +226,38 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'student' ? (
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
                   4 xonali kirish kodi
                 </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={4}
-                  autoComplete="off"
-                  value={code}
-                  onChange={handleCodeChange}
-                  placeholder="p2u5"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:border-[#D4AF37] focus:ring-2 focus:ring-amber-200/60 outline-none text-center font-mono text-2xl font-extrabold tracking-[0.45em] text-slate-900 dark:text-white"
-                />
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 text-center">
-                  O‘qituvchi yoki direktor bergan 4 xonali kodni kiriting (masalan: <span className="font-mono font-bold text-slate-700 dark:text-slate-200">p2u5</span>)
+                <div className="grid grid-cols-4 gap-3">
+                  {['P', '2', 'U', '5'].map((ph, idx) => (
+                    <input
+                      key={idx}
+                      ref={(el) => {
+                        codeInputRefs.current[idx] = el;
+                      }}
+                      type="text"
+                      inputMode="text"
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                      aria-label={`Kirish kodi ${idx + 1}-belgi`}
+                      maxLength={4}
+                      value={codeChars[idx]}
+                      onChange={(e) => handleCodeBoxChange(idx, e.target.value)}
+                      onKeyDown={(e) => handleCodeKeyDown(idx, e)}
+                      onPaste={(e) => handleCodePaste(idx, e)}
+                      onFocus={(e) => e.target.select()}
+                      placeholder={ph}
+                      className={`h-14 sm:h-16 w-full rounded-2xl border-2 bg-white dark:bg-slate-950 outline-none text-center font-mono text-2xl sm:text-3xl font-extrabold uppercase transition-all ${
+                        codeChars[idx]
+                          ? 'border-[#D4AF37] text-slate-900 dark:text-white shadow-sm'
+                          : 'border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:border-[#D4AF37] focus:ring-2 focus:ring-amber-200/60'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2.5 text-center">
+                  O‘qituvchi yoki direktor bergan 4 xonali kodni kiriting (masalan: <span className="font-mono font-bold text-slate-700 dark:text-slate-200">P2U5</span>)
                 </p>
               </div>
             ) : (
