@@ -11,7 +11,6 @@ import LoginPage from './pages/LoginPage';
 
 import StudentDashboard from './pages/student/StudentDashboard';
 import StudentHomeworks from './pages/student/StudentHomeworks';
-import StudentSchedule from './pages/student/StudentSchedule';
 import StudentTests from './pages/student/StudentTests';
 import StudentResults from './pages/student/StudentResults';
 import StudentNotifications from './pages/student/StudentNotifications';
@@ -71,7 +70,6 @@ const router = createBrowserRouter(
       children: [
         { index: true, element: <StudentDashboard /> },
         { path: "homeworks", element: <StudentHomeworks /> },
-        { path: "schedule", element: <StudentSchedule /> },
         { path: "tests", element: <StudentTests /> },
         { path: "results", element: <StudentResults /> },
         { path: "notifications", element: <StudentNotifications /> },

@@ -3,7 +3,6 @@ import { NavLink, Outlet, useNavigate, Link, useLocation } from 'react-router-do
 import {
   Home,
   BookOpen,
-  CalendarDays,
   ClipboardCheck,
   Award,
   Bell,
@@ -34,7 +33,6 @@ const MENU_BY_ROLE = {
   student: [
     { to: '/student', label: 'Bosh sahifa', shortLabel: 'Bosh', icon: Home, end: true },
     { to: '/student/homeworks', label: 'Uy vazifalarim', shortLabel: 'Vazifa', icon: BookOpen },
-    { to: '/student/schedule', label: 'Dars jadvali', shortLabel: 'Jadval', icon: CalendarDays },
     { to: '/student/tests', label: 'Testlar', shortLabel: 'Test', icon: ClipboardCheck },
     { to: '/student/results', label: 'Natijalarim', shortLabel: 'Natija', icon: Award },
     { to: '/student/notifications', label: 'Bildirishnomalar', shortLabel: 'Xabar', icon: Bell, showBadge: true },

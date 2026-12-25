@@ -49,8 +49,8 @@ export default function LandingPage() {
     },
     {
       icon: CalendarDays,
-      title: 'Dars jadvali va muddatlar nazorati',
-      desc: 'Haftalik dars jadvali, uy vazifalari muddati va kechikishlar bo‘yicha aniq eslatmalar.',
+      title: 'Muddatlar nazorati',
+      desc: 'Uy vazifalari va onlayn testlar muddati hamda kechikishlar bo‘yicha aniq eslatmalar.',
     },
     {
       icon: BellRing,
@@ -77,9 +77,8 @@ export default function LandingPage() {
       accent:
         'border-amber-200/80 dark:border-amber-500/30 bg-gradient-to-b from-amber-50/60 to-white dark:from-amber-500/10 dark:to-slate-900',
       items: [
-        'Bosh sahifa va bugungi darslar',
-        'Uy vazifalarini ko‘rish va fayl yuklash',
-        'Haftalik dars jadvali',
+        'Bosh sahifa va tezkor ko‘rsatkichlar',
+        'Uy vazifalarini ko‘rish va topshirish',
         'Interaktiv testlarni yechish',
         'Natijalar, baholar va o‘qituvchi izohlari',
       ],
@@ -107,7 +106,6 @@ export default function LandingPage() {
       items: [
         'Maktab boshqaruv markazi (KPI)',
         'O‘quvchi, o‘qituvchi, sinf va fanlar CRUD',
-        'Dars jadvalini tuzish va tahrirlash',
         'Vazifalar nazorati va monitoring',
         'Hisobotlar va vizual statistikalar',
       ],
@@ -232,7 +230,7 @@ export default function LandingPage() {
 
             <p className="animate-slide-up animate-slide-up-slow text-base sm:text-lg text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
               O‘quvchilar, o‘qituvchilar va maktab rahbariyatini yagona qulay tizimda birlashtiruvchi
-              professional ta’lim platformasi. Uy vazifalari, onlayn testlar, dars jadvali va shaffof
+              professional ta’lim platformasi. Uy vazifalari, onlayn testlar va shaffof
               baholash — barchasi bir joyda.
             </p>
 

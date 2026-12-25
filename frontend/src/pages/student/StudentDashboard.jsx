@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Clock, Award, ClipboardCheck, ArrowRight, Megaphone, Bell, CalendarDays, Zap } from 'lucide-react';
+import { BookOpen, Clock, Award, ClipboardCheck, ArrowRight, Megaphone, Bell, Zap } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
 import StatCard from '../../components/common/StatCard';
@@ -9,34 +9,20 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import {
   MobileGreetingHero,
   MobileKpiStrip,
-  MobileWeeklyCalendar,
   MobileActionCard,
 } from '../../components/common/MobileDashboardWidgets';
 import { formatDate, getDaysRemaining } from '../../utils/formatters';
 
-const WEEK_DAYS = [
-  { key: 'Dushanba', short: 'Du' },
-  { key: 'Seshanba', short: 'Se' },
-  { key: 'Chorshanba', short: 'Cho' },
-  { key: 'Payshanba', short: 'Pa' },
-  { key: 'Juma', short: 'Ju' },
-  { key: 'Shanba', short: 'Sha' },
-  { key: 'Yakshanba', short: 'Ya' },
-];
-
 export default function StudentDashboard() {
   const { user, unreadCount } = useAuth();
   const [data, setData] = useState(null);
-  const [schedule, setSchedule] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.allSettled([api.get('/student/dashboard'), api.get('/student/schedule')])
-      .then(([dashRes, schedRes]) => {
-        if (dashRes.status === 'fulfilled') setData(dashRes.value.data.data);
-        else setData(null);
-        if (schedRes.status === 'fulfilled') setSchedule(schedRes.value.data.data?.schedule || []);
-      })
+    api
+      .get('/student/dashboard')
+      .then((res) => setData(res.data.data))
+      .catch(() => setData(null))
       .finally(() => setLoading(false));
   }, []);
 
@@ -67,20 +53,13 @@ export default function StudentDashboard() {
       };
     }),
   ];
-  const scheduledDaySet = new Set(schedule.map((slot) => slot.day));
-  const calendarDays = WEEK_DAYS.map((d) => ({
-    ...d,
-    isToday: data?.todayDay === d.key,
-    active: scheduledDaySet.size > 0 ? scheduledDaySet.has(d.key) : d.key !== 'Yakshanba',
-  }));
-
   return (
     <div className="animate-window-enter animate-section-stagger space-y-6">
       {/* Mobile-first view matching phone layout */}
       <div className="md:hidden space-y-4">
         <MobileGreetingHero
           name={user?.name}
-          subtitle="Bugungi darslar va vazifalarga tayyormisiz?"
+          subtitle="Vazifalar va testlarga tayyormisiz?"
           badgeText={user?.classId?.name || `${stats.completedTests ?? 0} test`}
         />
 
@@ -91,8 +70,6 @@ export default function StudentDashboard() {
             { value: stats.pendingTests ?? 0, label: 'faol test', tone: 'amber' },
           ]}
         />
-
-        <MobileWeeklyCalendar title="Dars jadvali taqvimi" days={calendarDays} to="/student/schedule" />
 
         {upcomingItems.length > 0 && (
           <div className="space-y-2.5">
@@ -144,13 +121,6 @@ export default function StudentDashboard() {
               meta={`${stats.pendingTests ?? 0} faol test • ${stats.completedTests ?? 0} topshirilgan`}
             />
             <MobileActionCard
-              to="/student/schedule"
-              icon={CalendarDays}
-              iconTone="orange"
-              title="Bugungi darslar"
-              meta={`${data?.todayDay || 'Bugun'} • ${data?.todayLessons?.length ?? 0} ta dars`}
-            />
-            <MobileActionCard
               to="/student/results"
               icon={Award}
               iconTone="emerald"
@@ -174,7 +144,7 @@ export default function StudentDashboard() {
         <div className="animate-header-enter">
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">O‘quvchi bosh sahifasi</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Bugungi darslar, uy vazifalari va natijalaringiz jamlanmasi
+            Uy vazifalari, onlayn testlar va natijalaringiz jamlanmasi
           </p>
         </div>
         <Link
@@ -218,9 +188,9 @@ export default function StudentDashboard() {
         />
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-6">
+      <div className="grid gap-6">
         {/* Upcoming homeworks */}
-        <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/70 dark:border-slate-800 p-6 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)]">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/70 dark:border-slate-800 p-6 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)]">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-extrabold text-slate-900 dark:text-white">Topshirilishi kerak vazifalar</h2>
             <Link to="/student/homeworks" className="text-xs font-bold text-[#B91C1C] hover:underline">
@@ -267,47 +237,6 @@ export default function StudentDashboard() {
           ) : (
             <p className="text-sm text-slate-500 dark:text-slate-400 py-6 text-center">
               Ajoyib! Hozircha topshirilmagan vazifalar yo‘q.
-            </p>
-          )}
-        </div>
-
-        {/* Today's schedule */}
-        <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/70 dark:border-slate-800 p-6 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)]">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-              Bugungi darslar ({data?.todayDay})
-            </h2>
-            <Link to="/student/schedule" className="text-xs font-bold text-[#B48A1E] hover:underline">
-              Haftalik jadval
-            </Link>
-          </div>
-          {data?.todayLessons?.length ? (
-            <div className="animate-stagger space-y-2.5">
-              {data.todayLessons.map((slot) => (
-                <div
-                  key={slot._id}
-                  className="card-lift flex items-center justify-between p-3 rounded-xl bg-amber-50/50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/25"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-slate-800 text-amber-900 dark:text-amber-300 border border-amber-200/80 dark:border-slate-700 hover:bg-amber-100 dark:hover:bg-slate-700 text-xs font-extrabold flex items-center justify-center">
-                      {slot.lessonNumber}
-                    </span>
-                    <div>
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">{slot.subjectId?.name}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {slot.teacherId?.name || 'O‘qituvchi'} • {slot.room}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                    {slot.startTime} - {slot.endTime}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-slate-500 dark:text-slate-400 py-6 text-center">
-              Bugun dars jadvalida darslar belgilanmagan.
             </p>
           )}
         </div>
